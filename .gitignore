@@ -1,0 +1,18 @@
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Swift Package Manager & Build artifacts
+.build/
+Packages/
+xcuserdata/
+DerivedData/
+.swiftpm/
+
+# Built Application Bundle
+MenuBarHider.app/
+*.dSYM/
+
+# Whitelist repository files
+!AGENTS.md

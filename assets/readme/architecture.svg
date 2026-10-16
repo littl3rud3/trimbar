@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">MenuBarHider Architecture: The 3-Section Mechanism</title>
+  <desc id="arch-desc">Technical blueprint explaining the 3 status bar zones and dynamic length manipulation of AppKit NSStatusItem instances.</desc>
+
+  <defs>
+    <linearGradient id="arch-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A0E17"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="zone-hide-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2A1B1B"/>
+      <stop offset="100%" stop-color="#1F1515"/>
+    </linearGradient>
+    <linearGradient id="zone-show-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#142338"/>
+      <stop offset="100%" stop-color="#0F1B2D"/>
+    </linearGradient>
+    <linearGradient id="zone-always-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#122B22"/>
+      <stop offset="100%" stop-color="#0E211A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="440" rx="20" fill="url(#arch-bg)" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Title & Intro -->
+  <g transform="translate(56, 36)">
+    <text x="0" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="28" font-weight="800" fill="#F8FAFC" letter-spacing="-0.5">
+      The 3-Section Blueprint: Native NSStatusItem Mechanics
+    </text>
+    <text x="0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="16" fill="#94A3B8">
+      macOS lays out menu bar items strictly right-to-left. By modulating divider status item lengths, MenuBarHider pushes icons off-screen.
+    </text>
+  </g>
+
+  <!-- Visual Zone Strip Diagram (Translate y=110) -->
+  <g transform="translate(56, 114)">
+    <!-- Main Strip Container -->
+    <rect width="1088" height="90" rx="14" fill="#0D1321" stroke="#334155" stroke-width="1.5"/>
+
+    <!-- RTL Order Indicator -->
+    <path d="M 1040 18 L 48 18" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <polygon points="46,18 54,14 54,22" fill="#38BDF8"/>
+    <text x="544" y="16" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#38BDF8" letter-spacing="1.5">
+      ◄◄ macOS RIGHT-TO-LEFT LAYOUT FLOW (⌘ + DRAG PERSISTENCE) ◄◄
+    </text>
+
+    <!-- Zone 1: Always Hide -->
+    <g transform="translate(18, 30)">
+      <rect width="320" height="48" rx="8" fill="url(#zone-hide-bg)" stroke="#7F1D1D" stroke-width="1.2"/>
+      <text x="16" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="14" font-weight="700" fill="#F87171">1. ALWAYS HIDE ZONE</text>
+      <text x="16" y="40" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" fill="#FCA5A5">Background daemons, quiet updaters</text>
+    </g>
+
+    <!-- Divider 1: sepAlwaysHide -->
+    <g transform="translate(346, 30)">
+      <rect width="38" height="48" rx="6" fill="#1E293B" stroke="#DC2626" stroke-width="1.5"/>
+      <text x="19" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="800" fill="#EF4444">⋮</text>
+      <text x="19" y="40" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#94A3B8">sep2</text>
+    </g>
+
+    <!-- Zone 2: Show (Collapsible) -->
+    <g transform="translate(392, 30)">
+      <rect width="320" height="48" rx="8" fill="url(#zone-show-bg)" stroke="#1D4ED8" stroke-width="1.2"/>
+      <text x="16" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="14" font-weight="700" fill="#60A5FA">2. SHOW / COLLAPSIBLE ZONE</text>
+      <text x="16" y="40" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" fill="#93C5FD">VPN, Docker, Dropbox, audio tools</text>
+    </g>
+
+    <!-- Divider 2: sepCollapsible -->
+    <g transform="translate(720, 30)">
+      <rect width="38" height="48" rx="6" fill="#1E293B" stroke="#2563EB" stroke-width="1.5"/>
+      <text x="19" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14" font-weight="800" fill="#3B82F6">|</text>
+      <text x="19" y="40" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#94A3B8">sep1</text>
+    </g>
+
+    <!-- Button: btnToggle -->
+    <g transform="translate(766, 30)">
+      <rect width="38" height="48" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+      <text x="19" y="26" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="900" fill="#38BDF8">&lt;</text>
+      <text x="19" y="40" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#38BDF8">btn</text>
+    </g>
+
+    <!-- Zone 3: Always Show -->
+    <g transform="translate(812, 30)">
+      <rect width="258" height="48" rx="8" fill="url(#zone-always-bg)" stroke="#15803D" stroke-width="1.2"/>
+      <text x="16" y="24" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="14" font-weight="700" fill="#4ADE80">3. ALWAYS SHOW ZONE</text>
+      <text x="16" y="40" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="11" fill="#86EFAC">Clock, Control Center, Battery</text>
+    </g>
+  </g>
+
+  <!-- Bottom Comparison Cards: How States Work (Translate y=226) -->
+  <g transform="translate(56, 226)">
+    <!-- Card 1: Collapsed Mechanics -->
+    <g transform="translate(0, 0)">
+      <rect width="528" height="178" rx="12" fill="#0D1321" stroke="#1E293B" stroke-width="1.2"/>
+      <rect x="18" y="16" width="102" height="22" rx="6" fill="#1E293B"/>
+      <text x="26" y="31" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#94A3B8">COLLAPSED</text>
+      <text x="130" y="32" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">
+        Both Dividers Expand to Off-Screen Width
+      </text>
+
+      <g transform="translate(18, 54)">
+        <text x="0" y="18" font-family="ui-monospace, monospace" font-size="12" fill="#38BDF8">sepCollapsible.length = widestScreen + 100pt</text>
+        <text x="0" y="38" font-family="ui-monospace, monospace" font-size="12" fill="#F87171">sepAlwaysHide.length  = widestScreen + 100pt</text>
+        <text x="0" y="66" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#94A3B8">
+          • All items in Zone 2 and Zone 1 are pushed past display bounds.
+        </text>
+        <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#94A3B8">
+          • <tspan font-family="ui-monospace, monospace" fill="#E2E8F0">btnToggle</tspan> stays fixed at 24pt (<tspan fill="#38BDF8">&lt;</tspan>) beside the Clock.
+        </text>
+        <text x="0" y="108" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#34D399">
+          • Zero CPU usage: layout is natively resolved by AppKit Window Server.
+        </text>
+      </g>
+    </g>
+
+    <!-- Card 2: Expanded Mechanics -->
+    <g transform="translate(560, 0)">
+      <rect width="528" height="178" rx="12" fill="#0D1321" stroke="#1E293B" stroke-width="1.2"/>
+      <rect x="18" y="16" width="94" height="22" rx="6" fill="#143224"/>
+      <text x="26" y="31" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#4ADE80">EXPANDED</text>
+      <text x="122" y="32" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="14" font-weight="700" fill="#F8FAFC">
+        Collapsible Divider Contracts to 1pt
+      </text>
+
+      <g transform="translate(18, 54)">
+        <text x="0" y="18" font-family="ui-monospace, monospace" font-size="12" fill="#34D399">sepCollapsible.length = 1pt (Spacer)</text>
+        <text x="0" y="38" font-family="ui-monospace, monospace" font-size="12" fill="#F87171">sepAlwaysHide.length  = widestScreen + 100pt</text>
+        <text x="0" y="66" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#94A3B8">
+          • Zone 2 icons immediately snap into view adjacent to <tspan fill="#38BDF8">&gt;</tspan>.
+        </text>
+        <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#94A3B8">
+          • Zone 1 icons stay safely hidden behind <tspan font-family="ui-monospace, monospace" fill="#E2E8F0">sepAlwaysHide</tspan>.
+        </text>
+        <text x="0" y="108" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" fill="#60A5FA">
+          • Auto-hide timer (<tspan font-family="ui-monospace, monospace">DispatchWorkItem</tspan>) starts cleanly on main queue.
+        </text>
+      </g>
+    </g>
+  </g>
+</svg>
