@@ -82,7 +82,14 @@ final class StatusBarManager: NSObject, ObservableObject, NSWindowDelegate {
         self.isAutoHideEnabled = savedAutoHide
         self.autoHideDelay = savedDelay
         
-        // 2. Use the persistent autosave keys preserving user's configured positions
+        // 2. Claim the right end of the status area on first launch so every icon that
+        //    isn't arranged yet starts in the Always Hide zone. macOS drops new status
+        //    items at the left end, so apps added later land there too.
+        Self.seedPreferredPosition("MBH_Toggle_v2", 0)
+        Self.seedPreferredPosition("MBH_SepShow_v2", 1)
+        Self.seedPreferredPosition("MBH_SepAlwaysHide_v2", 2)
+
+        // 3. Use the persistent autosave keys preserving user's configured positions
         btnToggle = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         sepCollapsible = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         sepAlwaysHide = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -100,8 +107,18 @@ final class StatusBarManager: NSObject, ObservableObject, NSWindowDelegate {
         )
         configureButtons()
         
-        // 3. Apply state cleanly without opening setup mode or settings window
+        // 4. Apply state cleanly without opening setup mode or settings window
         applyState()
+    }
+    
+    /// macOS stores each status item's position as its distance from the right edge
+    /// under this key; lower sits further right. Seeds only when unset, so the
+    /// user's own ⌘-drag arrangement always wins afterwards.
+    private static func seedPreferredPosition(_ autosaveName: String, _ position: Int) {
+        let key = "NSStatusItem Preferred Position \(autosaveName)"
+        if UserDefaults.standard.object(forKey: key) == nil {
+            UserDefaults.standard.set(position, forKey: key)
+        }
     }
     
     @objc private func screenParametersDidChange(_ notification: Notification) {
