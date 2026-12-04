@@ -5,7 +5,7 @@
 <p align="center">
   <a href="#quick-start"><img src="https://img.shields.io/badge/macOS-13.0%2B-blue?style=flat-square&logo=apple" alt="macOS 13+"></a>
   <a href="#building-and-running"><img src="https://img.shields.io/badge/Architecture-Universal%20(arm64%20%2B%20x86__64)-informational?style=flat-square" alt="Universal Binary"></a>
-  <a href="#permissions--privacy"><img src="https://img.shields.io/badge/Permissions-Zero%20(No%20Screen%20%2F%20AX)-success?style=flat-square" alt="Zero Permissions"></a>
+  <a href="#permissions--privacy"><img src="https://img.shields.io/badge/Accessibility-Optional-success?style=flat-square" alt="Optional Accessibility access"></a>
   <a href="#event-driven-architecture"><img src="https://img.shields.io/badge/CPU%20Polling-0%25%20(Event--Driven)-success?style=flat-square" alt="0% CPU Polling"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-purple?style=flat-square" alt="License"></a>
 </p>
@@ -14,9 +14,7 @@
 
 ## What is MenuBarHider?
 
-**MenuBarHider** is a native, ultra-lightweight macOS menu bar manager that keeps your status bar clean without asking for intrusive system permissions.
-
-Unlike legacy utilities that require **Screen Recording** or **Accessibility (AX)** permissions to monitor off-screen windows and take screenshots of the status bar, MenuBarHider works entirely through native AppKit `NSStatusItem` mechanics. It introduces zero background polling, zero CPU overhead at idle, and full persistence across system restarts.
+**MenuBarHider** is a native, ultra-lightweight macOS menu bar manager. It uses AppKit `NSStatusItem` mechanics to hide, show, and remember sections across restarts. Optional **Accessibility** access lets it move new apps’ icons into the Show section. Screen Recording access is never required.
 
 ---
 
@@ -46,15 +44,19 @@ MenuBarHider places three persistent status items to divide your menu bar into t
    - Items stay permanently visible beside your system clock and Control Center.
    - `btnToggle` remains at `NSStatusItem.variableLength` (~24pt) and never expands, keeping your toggle chevron anchored in place.
 2. **Show / Collapsible Zone** (Between `⋮` and `|`):
-   - **Expanded**: `sepCollapsible.length = 1pt` (invisible spacer), cleanly exposing your secondary icons.
-   - **Collapsed**: `sepCollapsible.length = widestScreen + 100pt`, pushing all icons to its left off-screen.
+   - **Expanded**: `sepCollapsible.length = 1pt` (invisible spacer), cleanly exposing your secondary icons; `sepAlwaysHide` holds the full-width spacer instead.
+   - **Collapsed**: `sepCollapsible.length = widestScreen + 100pt`, pushing all icons to its left off-screen; `sepAlwaysHide` shrinks to 1pt.
 3. **Always Hide Zone** (Left of `⋮` `sepAlwaysHide`):
-   - Permanently pushed off-screen during normal collapsed and expanded states.
-   - Only revealed in **Rearrange Mode** so you can stash persistent background helpers you never need to see.
+   - Pushed off-screen during normal collapsed and expanded states by whichever divider currently holds the full-width spacer.
+   - Visible in **Rearrange Mode** so you can organize background helpers you rarely need.
 
 ### Dynamic Multi-Display Adaptation
 
 `hiddenLength` automatically tracks `NSScreen.screens.map { $0.frame.width }.max() + 100pt`. Whenever display arrangements or resolutions change (`didChangeScreenParametersNotification`), spacer lengths are instantly recalculated to ensure hidden items remain off-screen on all connected displays.
+
+Only one divider is ever expanded to `hiddenLength`. Two full-width spacers make macOS spread status items across every display's menu bar, which on an external monitor leaves a divider stranded mid-bar with icons spread across the screen.
+
+MenuBarHider lets macOS assign the dividers’ initial positions and preserves positions set by Command-dragging. Pre-seeding rightmost positions would force unarranged icons into the Always Hide zone.
 
 ---
 
@@ -63,13 +65,12 @@ MenuBarHider places three persistent status items to divide your menu bar into t
 | Requirement | MenuBarHider | Typical Menu Bar Tools |
 | :--- | :---: | :---: |
 | **Screen Recording Permission** | **None (0%)** | Often required |
-| **Accessibility API Permission** | **None (0%)** | Often required |
+| **Accessibility API Permission** | **Optional for new icon placement** | Often required |
 | **Background Polling Loop** | **None (`DispatchWorkItem`)** | Often runs 60Hz timers |
-| **Sandbox / Private APIs** | **Pure Public AppKit** | Often relies on private symbols |
 | **Memory Footprint** | **~15 MB** | 50–120 MB |
 
-- **Zero Inspection**: MenuBarHider never inspects other apps' window hierarchies or reads status item contents. All layout is handled by the macOS Window Server.
-- **Event-Driven**: Auto-collapse uses a single cancellable `DispatchWorkItem` scheduled on `DispatchQueue.main`. When the menu bar is idle, MenuBarHider consumes 0.0% CPU.
+- Accessibility is used only to locate new apps’ status items and Command-drag them into the Show section. MenuBarHider does not use `CGWindowListCopyWindowInfo` or Screen Recording.
+- Auto-collapse uses a single cancellable `DispatchWorkItem`. New-icon checks use a fixed, bounded set of delayed work items after an eligible app launches.
 
 ---
 
@@ -143,9 +144,17 @@ swift build -c release
 
 Right-click `<` and select **Settings & Instructions...** to configure:
 
+- **New Apps** lets you move new app icons from Always Hide into Show. This setting defaults to on and requires Accessibility access. Check the current access status or choose **Grant Access…** in this section. During a move, the dividers briefly make room for a Command-drag, then return to the previous collapsed or expanded layout.
 - **Auto-Hide Toggle**: Automatically collapse the collapsible section after expansion.
 - **Auto-Hide Delay**: Choose 5s, 10s, 15s, 30s, or 60s timer duration.
 - **Rearrange Mode Toggle**: Safely switch into divider edit mode.
+
+New-app placement stores these preferences in UserDefaults.
+
+- `moveNewIconsToShow` records whether placement is enabled.
+- `knownStatusItemApps` records running apps on first use and eligible apps that launch while placement is off or Accessibility access is unavailable. It also records apps whose icons are all verified in Show after a move or were already right of Always Hide, apps whose icons are discovered during Rearrange Mode, and apps that reach the placement failure limit. Known apps are skipped on future launches.
+- `statusItemPlacementFailures` counts unsuccessful placement launches by bundle ID. An app can retry on its next launch. After three failures it is marked known and its counter is cleared. Launches where discovery finds no icons do not count.
+- `hasRequestedAccessibilityAccess` records whether the app has requested access, so the launch prompt appears at most once.
 
 ---
 

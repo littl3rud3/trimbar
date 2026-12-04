@@ -2,7 +2,7 @@
 
 ## Overview
 
-MenuBarHider is an ultra-lightweight, native macOS menu bar manager written in Swift (AppKit + SwiftUI). It organizes the macOS status bar into three distinct zones using native `NSStatusItem` mechanics, requiring **zero Screen Recording or Accessibility permissions**.
+MenuBarHider is an ultra-lightweight, native macOS menu bar manager written in Swift (AppKit + SwiftUI). It organizes the macOS status bar into three zones using `NSStatusItem`. Optional Accessibility access is used only for new icon placement. The app requires no Screen Recording access.
 
 This document serves as the guide for AI agents and developers modifying, extending, or debugging MenuBarHider.
 
@@ -10,7 +10,7 @@ This document serves as the guide for AI agents and developers modifying, extend
 
 ## Architectural Blueprint: The 3-Section Trick
 
-macOS places `NSStatusItem` instances in right-to-left layout order along the menu bar. Users can rearrange status items within the menu bar by holding `⌘` (Command) and dragging them. macOS persists these relative positions across reboots via `NSStatusItem.autosaveName`.
+macOS places `NSStatusItem` instances in right-to-left layout order along the menu bar. Users can rearrange status items within the menu bar by holding `⌘` (Command) and dragging them. macOS persists these relative positions across reboots via `NSStatusItem.autosaveName`. New status items are always inserted at the far left of the status area, so they land in the leftmost zone.
 
 MenuBarHider exploits this by placing three status items in the menu bar:
 
@@ -31,15 +31,21 @@ MenuBarHider exploits this by placing three status items in the menu bar:
    - Items remain permanently visible (e.g., Clock, Battery, Control Center).
    - `btnToggle` remains at `NSStatusItem.variableLength` (~24pt) and never expands, keeping the chevron pinned in place.
 2. **Show / Collapsible Zone** (Between `sepAlwaysHide` and `sepCollapsible`):
-   - **Expanded**: `sepCollapsible.length = 1` (1pt spacer), exposing toggleable icons.
-   - **Collapsed**: `sepCollapsible.length = widestScreen + 100pt`, pushing all icons to its left off-screen.
+   - **Expanded**: `sepCollapsible.length = 1` (1pt spacer), exposing toggleable icons. `sepAlwaysHide` carries the full-width spacer instead, keeping zone 3 hidden.
+   - **Collapsed**: `sepCollapsible.length = widestScreen + 100pt`, pushing all icons to its left off-screen. `sepAlwaysHide` shrinks to 1pt.
 3. **Always Hide Zone** (Left of `sepAlwaysHide`):
-   - Permanently pushed off-screen during normal operation (`sepAlwaysHide.length = widestScreen + 100pt`).
-   - Only revealed in **Setup / Rearrange Mode**, where both dividers and the toggle button switch to `NSStatusItem.variableLength` with descriptive labels.
+   - Pushed off-screen during normal operation by whichever divider currently holds the full-width spacer.
+   - Visible in **Setup / Rearrange Mode**, where both dividers and the toggle button switch to `NSStatusItem.variableLength` with descriptive labels.
+
+Automatic placement runs for newly discovered apps with status items when **Settings → New Apps → Move new app icons to the Show section** is enabled and Accessibility access is granted. Placement temporarily sizes both dividers to their visible `┃` titles, moves eligible Always Hide items one at a time, and restores normal layout. Rearrange Mode takes precedence.
 
 ### Multi-Display Geometry
 
 `hiddenLength` is dynamically calculated as the widest attached screen width (`NSScreen.screens.map { $0.frame.width }.max()`) plus a 100pt buffer. Whenever macOS posts `NSApplication.didChangeScreenParametersNotification`, `hiddenLength` is automatically recalculated and re-applied.
+
+Only **one** divider is expanded to `hiddenLength` at a time. Expanding both simultaneously produces roughly two screen widths of spacers, which makes macOS distribute status items across every display's menu bar instead of cleanly pushing them off-screen; on an external monitor this shows up as a divider stranded mid-bar with icons spread across the screen.
+
+Status-item preferred positions are **never** pre-seeded. Seeding the toggle and dividers at positions 0/1/2 claims the rightmost slots and forces every unarranged icon into the leftmost (hidden) zone.
 
 ---
 
@@ -47,12 +53,14 @@ MenuBarHider exploits this by placing three status items in the menu bar:
 
 When proposing or implementing changes, agents must uphold the following architectural rules:
 
-1. **Zero Permissions Requirement**:
-   - **Never** introduce dependencies on `CGWindowListCopyWindowInfo`, Accessibility APIs (`AXUIElement`), or Screen Recording entitlements.
+1. **Optional Accessibility for new icon placement**:
+   - Use Accessibility only to find new apps’ status items for Command-dragging into the Show zone.
+   - Keep `CGWindowListCopyWindowInfo` and Screen Recording out of the app.
    - All visibility management must be achieved via native `NSStatusItem` lengths and the macOS Window Server.
 2. **No Polling Loops**:
    - Do **not** use `Timer.scheduledTimer` or continuous runloop polling to check mouse position or window states.
    - Auto-hide must remain strictly event-driven via a cancellable `DispatchWorkItem` scheduled on `DispatchQueue.main`.
+   - Status-item discovery uses a fixed, bounded set of delayed work items per eligible launched app.
 3. **Setup Mode Ephemerality**:
    - Setup/Rearrange mode must **never** be persisted across app launches. On launch, the app must always initialize into normal mode.
 4. **Order Validation**:
@@ -68,7 +76,8 @@ When proposing or implementing changes, agents must uphold the following archite
   - `MenuBarHiderApp`: SwiftUI `@main` entry point with `Settings` scene.
   - `AppDelegate`: Sets activation policy to `.accessory` (`LSUIElement`).
   - `StatusBarManager`: Core coordinator for status items, state transitions (`applyState`), auto-hide dispatch timers, multi-monitor notifications, and context menu actions.
-  - `SettingsView`: SwiftUI sheet providing interactive setup instructions, setup toggle, and auto-hide delay duration options (5s, 10s, 15s, 30s, 60s).
+  - `NewIconPlacer` discovers new apps’ status items through Accessibility and serializes their placement.
+  - `SettingsView` provides setup instructions, a setup toggle, New Apps and Accessibility controls, and auto-hide delay options (5s, 10s, 15s, 30s, 60s).
 - [`Package.swift`](Package.swift): Swift Package Manager definition targeting macOS 13+.
 - [`Info.plist`](Info.plist): Application configuration defining `LSUIElement = true` (agent app without Dock presence) and bundle identifiers.
 - [`build_app.sh`](build_app.sh): High-performance build script that compiles universal binaries with `swiftc`, combines architectures with `lipo`, copies resources, and applies ad-hoc codesigning.
@@ -104,6 +113,10 @@ open MenuBarHider.app
 - `"isCollapsed"` (`Bool`): Persisted collapse state (default: `true`).
 - `"isAutoHideEnabled"` (`Bool`): Whether auto-collapse activates after expansion (default: `true`).
 - `"autoHideDelay"` (`Double`): Delay in seconds before auto-hiding (default: `10.0`).
+- `"moveNewIconsToShow"` (`Bool`) enables automatic placement in the Show zone and defaults to `true`.
+- `"knownStatusItemApps"` (`[String]`) stores bundle IDs seeded from running apps on first use and records eligible apps that launch while placement is off or Accessibility access is unavailable. During discovery and placement, an app becomes known if its icons are found in Rearrange Mode, all discovered icons are verified in Show or were already right of Always Hide, or the bundle reaches the failure limit.
+- `"statusItemPlacementFailures"` (`[String: Int]`) counts failed placement launches per bundle ID. Discovery without icons does not count. The third failure marks the app known, and marking an app known clears its counter.
+- `"hasRequestedAccessibilityAccess"` (`Bool`) records whether the app has requested access so launch prompts happen at most once.
 - Status item autosave names:
   - `MBH_Toggle_v2`: Chevron toggle button.
   - `MBH_SepShow_v2`: Collapsible section divider.
