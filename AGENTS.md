@@ -39,6 +39,14 @@ MenuBarHider exploits this by placing three status items in the menu bar:
 
 Automatic placement runs for newly discovered apps with status items when **Settings → New Apps → Move new app icons to the Show section** is enabled and Accessibility access is granted. Placement temporarily sizes both dividers to their visible `┃` titles, moves eligible Always Hide items one at a time, and restores normal layout. Rearrange Mode takes precedence.
 
+The same mechanism restores relaunched apps. macOS drops a relaunched app's status item at the left end of the status area (Always Hide), so the placer remembers each app's zone in `statusItemZones`: authoritatively when the user finishes Rearrange Mode, and for Show/Always Show readings only when the Show section is expanded (Always Hide is off screen then, so it never overwrites a saved zone). On launch, an app with a saved Show or Always Show zone whose icons are in Always Hide is dragged back; Always Show targets drop on the right edge of `btnToggle`. Launches are detected by KVO on `NSWorkspace.runningApplications`, because `didLaunchApplicationNotification` is not posted for agent (`LSUIElement`) apps, which most menu bar apps are. A restore pass also runs a few seconds after MenuBarHider starts, skipping apps whose saved positions are intact.
+
+Dragging is the fallback. Each app stores its status item positions in its own defaults as `NSStatusItem Preferred Position <autosave name>` (points from the right screen edge). Apps that remove their status item on quit (Electron apps, for example) make macOS delete that value, which is why their icon reappears at the far left. The placer caches these values in `statusItemPositions` while the app runs (zone snapshots, verified placements) and writes them back via `CFPreferencesSetAppValue` shortly after the app terminates, for apps whose saved zone is Show or Always Show and only for keys that are missing. macOS then creates the icon in place with no visible move. Sandboxed apps keep defaults in their container and still rely on the drag. During a drag the dividers turn into blank spacers rather than the labelled Rearrange dividers.
+
+### Displays with a Camera Housing
+
+macOS does not draw status items that don't fit right of the camera housing; they cannot be revealed without capturing their images, which would require Screen Recording. Settings → Icon Spacing writes `NSStatusItemSpacing` and `NSStatusItemSelectionPadding` to the current host's global domain so more icons fit. Apps read these values when they create their status items, so changes apply after an app restarts.
+
 ### Multi-Display Geometry
 
 `hiddenLength` is dynamically calculated as the widest attached screen width (`NSScreen.screens.map { $0.frame.width }.max()`) plus a 100pt buffer. Whenever macOS posts `NSApplication.didChangeScreenParametersNotification`, `hiddenLength` is automatically recalculated and re-applied.
@@ -115,6 +123,9 @@ open MenuBarHider.app
 - `"autoHideDelay"` (`Double`): Delay in seconds before auto-hiding (default: `10.0`).
 - `"moveNewIconsToShow"` (`Bool`) enables automatic placement in the Show zone and defaults to `true`.
 - `"knownStatusItemApps"` (`[String]`) stores bundle IDs seeded from running apps on first use and records eligible apps that launch while placement is off or Accessibility access is unavailable. During discovery and placement, an app becomes known if its icons are found in Rearrange Mode, all discovered icons are verified in Show or were already right of Always Hide, or the bundle reaches the failure limit.
+- `"statusItemZones"` (`[String: String]`) maps bundle IDs to the last seen zone (`alwaysHide`, `show`, `alwaysShow`) used to restore relaunched apps.
+- `"statusItemPositions"` (`[String: [String: Double]]`) caches other apps' `NSStatusItem Preferred Position …` values, restored into their defaults after they quit.
+- `NSStatusItemSpacing` / `NSStatusItemSelectionPadding` (current-host global domain, not app defaults) are written by the Icon Spacing setting; Default removes them.
 - `"statusItemPlacementFailures"` (`[String: Int]`) counts failed placement launches per bundle ID. Discovery without icons does not count. The third failure marks the app known, and marking an app known clears its counter.
 - `"hasRequestedAccessibilityAccess"` (`Bool`) records whether the app has requested access so launch prompts happen at most once.
 - Status item autosave names:

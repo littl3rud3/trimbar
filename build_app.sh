@@ -55,8 +55,12 @@ echo "Copying Info.plist and app icon..."
 cp "${SCRIPT_DIR}/Info.plist" "${CONTENTS_DIR}/Info.plist"
 cp "${ICON_PATH}" "${RESOURCES_DIR}/AppIcon.icns"
 
-echo "Signing MenuBarHider.app (ad-hoc)..."
-codesign --force --deep --sign - "${APP_DIR}"
+# Ad-hoc signatures change on every build, which makes macOS drop the
+# Accessibility permission. Set CODESIGN_IDENTITY to a certificate (for example
+# "Apple Development: …") to keep the permission across rebuilds.
+SIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+echo "Signing MenuBarHider.app (${SIGN_IDENTITY})..."
+codesign --force --deep --sign "${SIGN_IDENTITY}" "${APP_DIR}"
 
 echo "MenuBarHider.app successfully built and signed at: ${APP_DIR}"
 

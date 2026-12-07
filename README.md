@@ -145,6 +145,8 @@ swift build -c release
 Right-click `<` and select **Settings & Instructions...** to configure:
 
 - **New Apps** lets you move new app icons from Always Hide into Show. This setting defaults to on and requires Accessibility access. Check the current access status or choose **Grant Access…** in this section. During a move, the dividers briefly make room for a Command-drag, then return to the previous collapsed or expanded layout.
+- **Relaunched apps** return to their section. MenuBarHider remembers which section each app's icons were in (read when you finish Rearrange Mode and whenever you expand the Show section). macOS drops a relaunched app's icon into Always Hide, so it is moved back to Show or Always Show; apps you put in Always Hide stay there. When the app stores its icon position in its own settings, MenuBarHider puts that position back after the app quits, so the icon reappears in place with no visible move; otherwise the icon is briefly dragged into place. This uses the same setting and Accessibility access as New Apps, and also runs a few seconds after MenuBarHider starts.
+- **Icon Spacing** sets the system-wide gap between menu bar icons (Default, Compact, Tight). On a display with a camera housing, macOS doesn't draw icons that don't fit to its right, so tighter spacing shows more of them. Apps pick up the change when they restart; log out and back in to apply it everywhere.
 - **Auto-Hide Toggle**: Automatically collapse the collapsible section after expansion.
 - **Auto-Hide Delay**: Choose 5s, 10s, 15s, 30s, or 60s timer duration.
 - **Rearrange Mode Toggle**: Safely switch into divider edit mode.
@@ -152,7 +154,9 @@ Right-click `<` and select **Settings & Instructions...** to configure:
 New-app placement stores these preferences in UserDefaults.
 
 - `moveNewIconsToShow` records whether placement is enabled.
-- `knownStatusItemApps` records running apps on first use and eligible apps that launch while placement is off or Accessibility access is unavailable. It also records apps whose icons are all verified in Show after a move or were already right of Always Hide, apps whose icons are discovered during Rearrange Mode, and apps that reach the placement failure limit. Known apps are skipped on future launches.
+- `knownStatusItemApps` records running apps on first use and eligible apps that launch while placement is off or Accessibility access is unavailable. It also records apps whose icons are all verified in Show after a move or were already right of Always Hide, apps whose icons are discovered during Rearrange Mode, and apps that reach the placement failure limit. Known apps are not treated as new again.
+- `statusItemZones` maps bundle IDs to the section their icons were last seen in (`alwaysHide`, `show`, or `alwaysShow`) so relaunched apps can be moved back.
+- `statusItemPositions` caches other apps' saved icon positions so they can be written back after those apps quit.
 - `statusItemPlacementFailures` counts unsuccessful placement launches by bundle ID. An app can retry on its next launch. After three failures it is marked known and its counter is cleared. Launches where discovery finds no icons do not count.
 - `hasRequestedAccessibilityAccess` records whether the app has requested access, so the launch prompt appears at most once.
 
