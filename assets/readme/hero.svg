@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">MenuBarHider — Native macOS Menu Bar Manager</title>
-  <desc id="hero-desc">Visual banner for MenuBarHider displaying native macOS menu bar mockups in collapsed and expanded states with zero permissions highlight.</desc>
+  <title id="hero-title">TrimBar — Native macOS Menu Bar Manager</title>
+  <desc id="hero-desc">Visual banner for TrimBar displaying native macOS menu bar mockups in collapsed and expanded states with zero permissions highlight.</desc>
 
   <defs>
     <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -40,7 +40,7 @@
     <text x="32" y="21" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#93C5FD" letter-spacing="0.5">macOS 13+ · UNIVERSAL · ZERO PERMISSIONS</text>
 
     <!-- Title -->
-    <text x="0" y="94" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="52" font-weight="800" fill="#FFFFFF" letter-spacing="-1">MenuBarHider</text>
+    <text x="0" y="94" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="52" font-weight="800" fill="#FFFFFF" letter-spacing="-1">TrimBar</text>
 
     <!-- Subtitle -->
     <text x="0" y="132" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="20" font-weight="400" fill="#94A3B8">

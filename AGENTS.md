@@ -1,10 +1,10 @@
-# MenuBarHider — Agent Guidelines & Architecture
+# TrimBar — Agent Guidelines & Architecture
 
 ## Overview
 
-MenuBarHider is an ultra-lightweight, native macOS menu bar manager written in Swift (AppKit + SwiftUI). It organizes the macOS status bar into three zones using `NSStatusItem`. Optional Accessibility access is used only for new icon placement. The app requires no Screen Recording access.
+TrimBar is an ultra-lightweight, native macOS menu bar manager written in Swift (AppKit + SwiftUI). It organizes the macOS status bar into three zones using `NSStatusItem`. Optional Accessibility access is used only for new icon placement. The app requires no Screen Recording access.
 
-This document serves as the guide for AI agents and developers modifying, extending, or debugging MenuBarHider.
+This document serves as the guide for AI agents and developers modifying, extending, or debugging TrimBar.
 
 ---
 
@@ -12,7 +12,7 @@ This document serves as the guide for AI agents and developers modifying, extend
 
 macOS places `NSStatusItem` instances in right-to-left layout order along the menu bar. Users can rearrange status items within the menu bar by holding `⌘` (Command) and dragging them. macOS persists these relative positions across reboots via `NSStatusItem.autosaveName`. New status items are always inserted at the far left of the status area, so they land in the leftmost zone.
 
-MenuBarHider exploits this by placing three status items in the menu bar:
+TrimBar exploits this by placing three status items in the menu bar:
 
 ```text
 [macOS App Menus] <-- Pushed off-screen when length = widest attached screen + 100pt --
@@ -39,7 +39,7 @@ MenuBarHider exploits this by placing three status items in the menu bar:
 
 Automatic placement runs for newly discovered apps with status items when **Settings → New Apps → Move new app icons to the Show section** is enabled and Accessibility access is granted. Placement temporarily sizes both dividers to their visible `┃` titles, moves eligible Always Hide items one at a time, and restores normal layout. Rearrange Mode takes precedence.
 
-The same mechanism restores relaunched apps. macOS drops a relaunched app's status item at the left end of the status area (Always Hide), so the placer remembers each app's zone in `statusItemZones`: authoritatively when the user finishes Rearrange Mode, and for Show/Always Show readings only when the Show section is expanded (Always Hide is off screen then, so it never overwrites a saved zone). On launch, an app with a saved Show or Always Show zone whose icons are in Always Hide is dragged back; Always Show targets drop on the right edge of `btnToggle`. Launches are detected by KVO on `NSWorkspace.runningApplications`, because `didLaunchApplicationNotification` is not posted for agent (`LSUIElement`) apps, which most menu bar apps are. A restore pass also runs a few seconds after MenuBarHider starts, skipping apps whose saved positions are intact.
+The same mechanism restores relaunched apps. macOS drops a relaunched app's status item at the left end of the status area (Always Hide), so the placer remembers each app's zone in `statusItemZones`: authoritatively when the user finishes Rearrange Mode, and for Show/Always Show readings only when the Show section is expanded (Always Hide is off screen then, so it never overwrites a saved zone). On launch, an app with a saved Show or Always Show zone whose icons are in Always Hide is dragged back; Always Show targets drop on the right edge of `btnToggle`. Launches are detected by KVO on `NSWorkspace.runningApplications`, because `didLaunchApplicationNotification` is not posted for agent (`LSUIElement`) apps, which most menu bar apps are. A restore pass also runs a few seconds after TrimBar starts, skipping apps whose saved positions are intact.
 
 Dragging is the fallback. Each app stores its status item positions in its own defaults as `NSStatusItem Preferred Position <autosave name>` (points from the right screen edge). Apps that remove their status item on quit (Electron apps, for example) make macOS delete that value, which is why their icon reappears at the far left. The placer caches these values in `statusItemPositions` while the app runs (zone snapshots, verified placements) and writes them back via `CFPreferencesSetAppValue` shortly after the app terminates, for apps whose saved zone is Show or Always Show and only for keys that are missing. macOS then creates the icon in place with no visible move. Sandboxed apps keep defaults in their container and still rely on the drag. During a drag the dividers turn into blank spacers rather than the labelled Rearrange dividers.
 
@@ -73,15 +73,17 @@ When proposing or implementing changes, agents must uphold the following archite
    - Setup/Rearrange mode must **never** be persisted across app launches. On launch, the app must always initialize into normal mode.
 4. **Order Validation**:
    - Before exiting setup mode, divider positions must be validated (`sepAlwaysHide.x <= sepCollapsible.x <= btnToggle.x`). If invalid, the user must be alerted and prevented from locking an inverted configuration.
-5. **Universal Binary Support**:
+5. **Stable Bundle Identifier**:
+   - Keep `CFBundleIdentifier` as `com.local.MenuBarHider` (the app's former name). UserDefaults and the Accessibility grant are keyed to it; changing it silently resets every user's layout data and permission.
+6. **Universal Binary Support**:
    - Build scripts and SPM configurations must maintain universal binary compilation (`arm64` Apple Silicon + `x86_64` Intel) targeting macOS 13.0+.
 
 ---
 
 ## Codebase Map
 
-- [`Sources/MenuBarHider/MenuBarHiderApp.swift`](Sources/MenuBarHider/MenuBarHiderApp.swift):
-  - `MenuBarHiderApp`: SwiftUI `@main` entry point with `Settings` scene.
+- [`Sources/TrimBar/TrimBarApp.swift`](Sources/TrimBar/TrimBarApp.swift):
+  - `TrimBarApp`: SwiftUI `@main` entry point with `Settings` scene.
   - `AppDelegate`: Sets activation policy to `.accessory` (`LSUIElement`).
   - `StatusBarManager`: Core coordinator for status items, state transitions (`applyState`), auto-hide dispatch timers, multi-monitor notifications, and context menu actions.
   - `NewIconPlacer` discovers new apps’ status items through Accessibility and serializes their placement.
@@ -111,7 +113,7 @@ swift build -c release
 
 ### Launching the Application
 ```bash
-open MenuBarHider.app
+open TrimBar.app
 ```
 
 ---

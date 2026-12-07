@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "MenuBarHider",
+    name: "TrimBar",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "MenuBarHider", targets: ["MenuBarHider"])
+        .executable(name: "TrimBar", targets: ["TrimBar"])
     ],
     targets: [
         .executableTarget(
-            name: "MenuBarHider",
-            path: "Sources/MenuBarHider"
+            name: "TrimBar",
+            path: "Sources/TrimBar"
         )
     ]
 )

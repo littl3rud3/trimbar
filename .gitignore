@@ -11,6 +11,7 @@ DerivedData/
 .swiftpm/
 
 # Built Application Bundle
+TrimBar.app/
 MenuBarHider.app/
 *.dSYM/
 

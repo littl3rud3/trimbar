@@ -5,7 +5,7 @@ import Combine
 import os
 
 @main
-struct MenuBarHiderApp: App {
+struct TrimBarApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     var body: some Scene {
@@ -394,7 +394,7 @@ final class StatusBarManager: NSObject, ObservableObject, NSWindowDelegate {
         
         menu.addItem(.separator())
         
-        let quitItem = NSMenuItem(title: "Quit MenuBarHider", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit TrimBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quitItem)
         
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
@@ -434,7 +434,7 @@ final class StatusBarManager: NSObject, ObservableObject, NSWindowDelegate {
                 backing: .buffered,
                 defer: false
             )
-            window.title = "MenuBarHider Settings"
+            window.title = "TrimBar Settings"
             window.center()
             window.contentView = NSHostingView(rootView: rootView)
             window.isReleasedWhenClosed = false
@@ -529,7 +529,7 @@ private final class NewIconPlacer: NSObject {
     }
 
     static let dragEventTag: Int64 = 0x4D424844
-    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MenuBarHider", category: "placement")
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "TrimBar", category: "placement")
     private static let knownAppsKey = "knownStatusItemApps"
     private static let placementFailuresKey = "statusItemPlacementFailures"
     private static let zonesKey = "statusItemZones"
@@ -579,7 +579,7 @@ private final class NewIconPlacer: NSObject {
         runningPIDs = Set(apps.map(\.processIdentifier))
         runningBundleIDs = Dictionary(apps.compactMap { app in app.bundleIdentifier.map { (app.processIdentifier, $0) } },
                                       uniquingKeysWith: { first, _ in first })
-        // Apps that quit while MenuBarHider wasn't running lost their positions too.
+        // Apps that quit while TrimBar wasn't running lost their positions too.
         let runningIDs = Set(runningBundleIDs.values)
         for bundleID in savedPositions.keys where !runningIDs.contains(bundleID) {
             restorePositions(for: bundleID)
@@ -600,7 +600,7 @@ private final class NewIconPlacer: NSObject {
                 self?.runningApplicationsDidChange()
             }
         }
-        // Apps started before MenuBarHider (for example at login) may already
+        // Apps started before TrimBar (for example at login) may already
         // have dropped their icons into Always Hide.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.startupRestoreDelay) { [weak self] in
             self?.restoreRunningApps()

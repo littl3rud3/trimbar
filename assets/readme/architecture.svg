@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">MenuBarHider Architecture: The 3-Section Mechanism</title>
+  <title id="arch-title">TrimBar Architecture: The 3-Section Mechanism</title>
   <desc id="arch-desc">Technical blueprint explaining the 3 status bar zones and dynamic length manipulation of AppKit NSStatusItem instances.</desc>
 
   <defs>
@@ -30,7 +30,7 @@
       The 3-Section Blueprint: Native NSStatusItem Mechanics
     </text>
     <text x="0" y="52" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="16" fill="#94A3B8">
-      macOS lays out menu bar items strictly right-to-left. By modulating divider status item lengths, MenuBarHider pushes icons off-screen.
+      macOS lays out menu bar items strictly right-to-left. By modulating divider status item lengths, TrimBar pushes icons off-screen.
     </text>
   </g>
 
